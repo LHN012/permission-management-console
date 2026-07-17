@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>高级配置编辑</title>
+  <link rel="stylesheet" href="../assets/css/dashboard.css">
+</head>
+<body data-page-kind="advanced">
+  <div class="noise"></div>
+  <main class="shell is-narrow">
+    <header class="hero card">
+      <div class="hero-copy">
+        <p class="eyebrow">项目配置</p>
+        <h1>高级配置编辑</h1>
+        <p class="subtitle" id="page-subtitle">正在读取项目配置...</p>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-muted" id="back-home" href="./index.html">返回首页</a>
+        <a class="btn btn-primary" id="open-basic-page" href="./basic-config.html">普通配置编辑</a>
+      </div>
+    </header>
+
+    <section class="status-strip card">
+      <strong>当前状态</strong>
+      <span id="page-status">等待桥接服务</span>
+    </section>
+
+    <article class="card pane">
+      <div class="pane-head">
+        <div>
+          <h3>项目概览</h3>
+          <p class="section-copy">这里会显示当前配置文件的关键摘要，方便你确认编辑目标。</p>
+        </div>
+      </div>
+
+      <section class="summary-grid">
+        <article class="summary-item">
+          <span>项目名称</span>
+          <strong id="summary-project-name">-</strong>
+        </article>
+        <article class="summary-item">
+          <span>应用编码</span>
+          <strong id="summary-app-code">-</strong>
+        </article>
+        <article class="summary-item">
+          <span>应用名称</span>
+          <strong id="summary-app-name">-</strong>
+        </article>
+        <article class="summary-item">
+          <span>配置端口</span>
+          <strong id="summary-config-port">-</strong>
+        </article>
+        <article class="summary-item">
+          <span>数据库主机</span>
+          <strong id="summary-db-host">-</strong>
+        </article>
+        <article class="summary-item">
+          <span>配置更新时间</span>
+          <strong id="summary-updated-at">-</strong>
+        </article>
+      </section>
+
+      <form class="form-grid info-grid">
+        <label>
+          <span>项目标识</span>
+          <input type="text" id="f-project-key" readonly>
+        </label>
+        <label>
+          <span>数据库实例</span>
+          <input type="text" id="f-db-name" readonly>
+        </label>
+        <label>
+          <span>数据库用户</span>
+          <input type="text" id="f-db-username" readonly>
+        </label>
+        <label>
+          <span>数据库驱动</span>
+          <input type="text" id="f-db-driver" readonly>
+        </label>
+        <label class="full">
+          <span>配置文件</span>
+          <input type="text" id="f-config-file" readonly>
+        </label>
+      </form>
+    </article>
+
+    <article class="card pane">
+      <div class="pane-head">
+        <div>
+          <h3>完整配置文件</h3>
+          <p class="section-copy">直接编辑完整配置内容，保存时会按 UTF-8 写回原文件。</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-sm btn-muted" data-action="reload">重新读取全文</button>
+          <button class="btn btn-sm btn-primary" data-action="save">保存高级配置</button>
+        </div>
+      </div>
+
+      <textarea id="raw-config-editor" class="raw-editor is-tall" spellcheck="false" data-config-field></textarea>
+      <div class="validation-box" id="form-message">
+        适合处理注释、开关项或其他普通配置页未覆盖的参数，请保存前再次确认内容。
+      </div>
+    </article>
+  </main>
+
+  <div class="toast" id="toast" aria-live="polite"></div>
+  <script src="../assets/js/dashboard-common.js"></script>
+  <script src="../assets/js/config-editor.js"></script>
+</body>
+</html>

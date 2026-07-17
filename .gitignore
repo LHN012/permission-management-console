@@ -1,0 +1,71 @@
+# Local runtime configuration
+/project-mapping.json
+/project-mapping.local.json
+/project-mapping.*.local.json
+
+# Managed project artifacts and sensitive runtime data
+/external-configs/**
+!/external-configs/.gitkeep
+/jars/**
+!/jars/.gitkeep
+/logs/**
+!/logs/.gitkeep
+/project-scripts/**
+!/project-scripts/.gitkeep
+
+# Runtime and test working directories
+/.runtime-tests/
+/.playwright-cli/
+/test-results/
+/playwright-report/
+/blob-report/
+/.cache/
+/coverage/
+
+# Java build output and packaged applications
+*.class
+*.jar
+/target/
+/build/
+/out/
+hs_err_pid*.log
+replay_pid*.log
+
+# Logs, process state, and temporary files
+*.log
+*.pid
+*.tmp
+*.temp
+*.bak
+*.orig
+*.swp
+*~
+PowerShell_transcript.*.txt
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+
+# Editors and IDEs
+/.idea/
+/.vscode/
+/.vs/
+*.iml
+*.user
+*.suo
+
+# Node tooling, if used for local frontend checks
+/node_modules/
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/

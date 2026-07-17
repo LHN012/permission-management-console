@@ -1,0 +1,15 @@
+{
+  "version": 3,
+  "manager": {
+    "host": "127.0.0.1",
+    "port": 18600,
+    "frontendDir": "frontend",
+    "configRoot": "external-configs",
+    "jarRoot": "jars",
+    "logRoot": "logs",
+    "scriptRoot": "project-scripts",
+    "javaPath": "",
+    "minJavaVersion": 14
+  },
+  "projects": []
+}

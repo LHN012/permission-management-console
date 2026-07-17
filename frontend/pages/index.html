@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>权限管理控制台</title>
+  <link rel="stylesheet" href="../assets/css/dashboard.css">
+</head>
+<body>
+  <div class="noise"></div>
+  <main class="shell">
+    <header class="hero card">
+      <div class="hero-copy">
+        <p class="eyebrow">本地管理平台</p>
+        <h1>权限管理控制台</h1>
+        <p class="subtitle">
+          统一展示公共运行状态与端口占用，并按项目切换对应的项目控制台、配置编辑与日志查看。
+        </p>
+      </div>
+      <div class="hero-side">
+        <div class="bridge-chip" id="bridge-status-chip" aria-live="polite">
+          <span class="bridge-dot" aria-hidden="true"></span>
+          <span class="bridge-label">桥接状态</span>
+          <span id="bridge-status">连接中...</span>
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-primary" data-action="reload-projects">重新加载映射</button>
+          <button class="btn btn-muted" data-action="refresh-all">刷新全部</button>
+          <button class="btn btn-warn" data-action="clear-all-logs">清理全部日志</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="metrics grid-4">
+      <article class="metric card">
+        <p>项目数</p>
+        <h2 id="metric-projects">0</h2>
+        <span>映射中已登记</span>
+      </article>
+      <article class="metric card">
+        <p>运行中</p>
+        <h2 id="metric-running">0</h2>
+        <span>已识别的 Java 服务</span>
+      </article>
+      <article class="metric card">
+        <p>端口占用</p>
+        <h2 id="metric-ports">0</h2>
+        <span>Java / Vue / Python 监听</span>
+      </article>
+      <article class="metric card metric-refresh-card">
+        <div class="metric-head">
+          <p>最近刷新</p>
+          <select id="auto-sync-interval" class="auto-sync-select" aria-label="自动同步间隔">
+            <option value="0">--</option>
+            <option value="30000">30s</option>
+            <option value="60000" selected>60s</option>
+            <option value="300000">5min</option>
+            <option value="1800000">30min</option>
+            <option value="3600000">1h</option>
+          </select>
+        </div>
+        <h2 id="metric-refresh">--:--:--</h2>
+        <span id="metric-refresh-note">等待桥接服务</span>
+      </article>
+    </section>
+
+    <section class="common-grid">
+      <article class="card pane">
+        <div class="pane-head">
+          <h3>运行状态</h3>
+          <button class="btn btn-sm btn-muted" data-action="refresh-runtime">刷新运行状态</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>项目</th>
+                <th>状态</th>
+                <th>PID</th>
+                <th>端口</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="runtime-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card pane">
+        <div class="pane-head">
+          <h3>端口占用</h3>
+          <button class="btn btn-sm btn-muted" data-action="refresh-ports">刷新端口</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>类型</th>
+                <th>进程</th>
+                <th>PID</th>
+                <th>端口</th>
+                <th>地址</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="ports-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section class="layout">
+      <aside class="card pane projects-pane">
+        <div class="pane-head project-pane-head">
+          <div>
+            <h3>项目列表</h3>
+            <p class="section-copy" id="project-count-note">0 个项目</p>
+          </div>
+          <div class="actions project-actions">
+            <button class="btn btn-sm btn-muted" data-action="open-jar-manager">管理启动 Jar</button>
+            <button class="btn btn-sm btn-muted" data-action="open-import-dialog">新增项目</button>
+            <button class="btn btn-sm btn-primary" data-action="open-copy-dialog" data-requires-selection="true">复制当前项目</button>
+          </div>
+        </div>
+        <ul id="project-list" class="project-list"></ul>
+        <div id="project-empty" class="empty">
+          暂无项目，请先启动本地桥接服务后重新加载映射。
+        </div>
+      </aside>
+
+      <section class="pane-stack">
+        <article class="card pane">
+          <div class="pane-head">
+            <div>
+              <h3>项目控制台</h3>
+              <p class="section-copy" id="selected-project-label">未选择项目</p>
+            </div>
+            <div class="actions">
+              <button class="btn btn-sm btn-primary" data-action="start-selected" data-requires-selection="true">启动</button>
+              <button class="btn btn-sm btn-muted" data-action="stop-selected" data-requires-selection="true">停止</button>
+              <button class="btn btn-sm btn-muted" data-action="validate-selected" data-requires-selection="true">校验配置</button>
+              <button class="btn btn-sm btn-muted" data-action="view-selected-logs" data-requires-selection="true">查看日志</button>
+            </div>
+          </div>
+
+          <div class="type-switch" id="type-switch">
+            <button class="btn btn-sm btn-muted is-active" data-panel-tab="detail">项目详情</button>
+            <button class="btn btn-sm btn-muted" data-panel-tab="basic">普通配置编辑</button>
+            <button class="btn btn-sm btn-muted" data-panel-tab="advanced">高级配置编辑</button>
+          </div>
+
+          <section class="type-panel is-active" data-panel="detail">
+            <div class="panel-toolbar">
+              <div>
+                <h4>项目详情</h4>
+                <p class="section-copy">可以修改映射端口；标准权限项目还可以切换运行模板，存在配置文件时会同步更新配置端口。</p>
+              </div>
+              <div class="actions">
+                <button class="btn btn-sm btn-primary" data-action="save-project-detail" data-requires-selection="true">保存项目详情</button>
+              </div>
+            </div>
+
+            <section class="summary-grid">
+              <article class="summary-item">
+                <span>项目标识</span>
+                <strong id="summary-project-key">-</strong>
+              </article>
+              <article class="summary-item">
+                <span>项目名称</span>
+                <strong id="summary-project-name">-</strong>
+              </article>
+              <article class="summary-item">
+                <span>应用编码</span>
+                <strong id="summary-app-code">-</strong>
+              </article>
+              <article class="summary-item">
+                <span>数据库类型</span>
+                <strong id="summary-db-type">-</strong>
+              </article>
+              <article class="summary-item">
+                <span>映射端口</span>
+                <input type="number" id="f-server-port" min="1" max="65535" data-edit-field="project">
+              </article>
+              <article class="summary-item">
+                <span>数据库主机</span>
+                <strong id="summary-db-host">-</strong>
+              </article>
+            </section>
+
+            <form class="form-grid info-grid">
+              <label>
+                <span>数据库实例</span>
+                <input type="text" id="f-db-name" readonly>
+              </label>
+              <label>
+                <span>数据库用户</span>
+                <input type="text" id="f-db-username" readonly>
+              </label>
+              <label class="full">
+                <span>数据库 URL</span>
+                <input type="text" id="f-db-url" readonly>
+              </label>
+              <label class="full jar-field">
+                <span>启动 Jar</span>
+                <select id="project-jar-select" data-edit-field="project"></select>
+                <div class="inline-note jar-note" id="project-jar-note">当前路径：-</div>
+              </label>
+              <label class="full">
+                <span>配置文件</span>
+                <input type="text" id="f-config-file" readonly>
+              </label>
+              <label class="full">
+                <span>日志目录</span>
+                <input type="text" id="f-log-dir" readonly>
+              </label>
+            </form>
+          </section>
+
+          <section class="type-panel" data-panel="basic">
+            <div class="panel-toolbar">
+              <div>
+                <h4>普通配置编辑</h4>
+                <p class="section-copy">仅编辑数据库连接的类型、URL、用户名、密码和盐值。</p>
+              </div>
+              <div class="actions">
+                <button class="btn btn-sm btn-muted" data-action="reload-config" data-requires-selection="true">重新读取配置</button>
+                <button class="btn btn-sm btn-primary" data-action="save-basic-config" data-requires-selection="true">保存普通配置</button>
+              </div>
+            </div>
+
+            <form class="form-grid">
+              <label>
+                <span>数据库类型</span>
+                <select id="db-type" data-edit-field="basic">
+                  <option value="">请选择</option>
+                  <option value="kingbase8">Kingbase8</option>
+                  <option value="mysql">MySQL</option>
+                  <option value="oracle">Oracle</option>
+                  <option value="postgresql">PostgreSQL</option>
+                  <option value="sqlserver">SQL Server</option>
+                </select>
+              </label>
+              <label>
+                <span>数据库用户名</span>
+                <input type="text" id="db-username" data-edit-field="basic">
+              </label>
+              <label class="full">
+                <span>数据库 URL</span>
+                <input type="text" id="db-url" data-edit-field="basic">
+              </label>
+              <label>
+                <span>数据库密码</span>
+                <div class="input-with-action">
+                  <input type="password" id="db-password" data-edit-field="basic" autocomplete="new-password">
+                  <button type="button" class="btn btn-sm btn-muted" id="toggle-db-password" data-action="toggle-db-password" data-requires-selection="true">显示</button>
+                </div>
+              </label>
+              <label>
+                <span>盐值（可选）</span>
+                <input type="text" id="db-salt" data-edit-field="basic">
+              </label>
+            </form>
+
+            <div class="editor-note">
+              若当前实例密码带有前缀包装，且填写了盐值，保存时会自动保留该前缀。
+            </div>
+          </section>
+
+          <section class="type-panel" data-panel="advanced">
+            <div class="panel-toolbar">
+              <div>
+                <h4>高级配置编辑</h4>
+                <p class="section-copy">直接查看并编辑完整配置文件内容，适合处理全部参数与注释。</p>
+              </div>
+              <div class="actions">
+                <button class="btn btn-sm btn-muted" data-action="reload-raw-config" data-requires-selection="true">重新读取全文</button>
+                <button class="btn btn-sm btn-primary" data-action="save-raw-config" data-requires-selection="true">保存高级配置</button>
+              </div>
+            </div>
+
+            <textarea id="raw-config-editor" class="raw-editor is-tall" spellcheck="false" data-edit-field="advanced"></textarea>
+          </section>
+
+          <div class="validation-box" id="validation-box">
+            请选择左侧项目后，在上方切换“项目详情 / 普通配置编辑 / 高级配置编辑”。
+          </div>
+        </article>
+
+        <article class="card pane" id="logs-card">
+          <div class="pane-head">
+            <div>
+              <h3>标准输出日志</h3>
+              <p class="section-copy" id="logs-project-label">未选择项目</p>
+            </div>
+            <div class="actions">
+              <button class="btn btn-sm btn-warn" data-action="clear-logs" data-requires-selection="true">清理日志</button>
+              <button class="btn btn-sm btn-muted" data-action="refresh-logs" data-requires-selection="true">刷新日志</button>
+            </div>
+          </div>
+          <div class="log-meta">
+            <span id="log-file-name">当前文件：-</span>
+            <span id="log-updated-at">更新时间：-</span>
+          </div>
+          <pre id="log-content" class="log-viewer">暂无日志。</pre>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <div class="dialog-backdrop" id="project-dialog" hidden>
+    <div class="dialog card">
+      <div class="pane-head">
+        <div>
+          <h3 id="dialog-title">新建项目</h3>
+          <p class="section-copy" id="dialog-subtitle">请填写项目基本信息。</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-sm btn-muted" data-action="close-project-dialog">取消</button>
+          <button class="btn btn-sm btn-primary" data-action="submit-project-dialog">确认</button>
+        </div>
+      </div>
+
+      <form class="form-grid">
+        <label class="full" id="dialog-source-row">
+          <span>复制来源</span>
+          <input type="text" id="dialog-source-project" readonly>
+        </label>
+        <label>
+          <span>新项目标识</span>
+          <div class="input-with-action">
+            <input type="text" id="dialog-project-key">
+            <button type="button" class="btn btn-sm btn-muted" data-action="clear-dialog-field" data-target-id="dialog-project-key">清空</button>
+          </div>
+        </label>
+        <label>
+          <span>项目名称</span>
+          <div class="input-with-action">
+            <input type="text" id="dialog-display-name">
+            <button type="button" class="btn btn-sm btn-muted" data-action="clear-dialog-field" data-target-id="dialog-display-name">清空</button>
+          </div>
+        </label>
+        <label class="dialog-port-field">
+          <span>服务端口</span>
+          <input type="number" id="dialog-server-port" min="1" max="65535">
+          <small class="field-note">项目监听多个端口时，录入其中一个稳定端口用于启动监视。</small>
+        </label>
+
+        <fieldset class="full launch-mode-field" id="dialog-launch-mode-row">
+          <legend>运行方式</legend>
+          <div class="mode-segment" role="group" aria-label="运行方式">
+            <button type="button" data-launch-mode="standard-permission" aria-pressed="true">标准权限项目</button>
+            <button type="button" data-launch-mode="standalone-jar" aria-pressed="false">独立 JAR 项目</button>
+            <button type="button" data-launch-mode="custom-script" aria-pressed="false">自定义脚本项目</button>
+          </div>
+        </fieldset>
+
+        <label class="full" id="dialog-jar-select-row">
+          <span id="dialog-jar-select-label">运行模板 JAR</span>
+          <select id="dialog-jar-select"></select>
+        </label>
+
+        <div class="full config-source-panel" id="dialog-jar-file-row">
+          <span class="field-label">独立运行 JAR</span>
+          <div class="file-picker">
+            <button type="button" class="btn btn-sm btn-muted" data-action="choose-dialog-file" data-target-id="dialog-jar-file">选择文件</button>
+            <span class="file-picker-name" id="dialog-jar-file-name">未选择文件</span>
+            <input type="file" id="dialog-jar-file" accept=".jar,application/java-archive" hidden>
+          </div>
+        </div>
+
+        <label class="full" id="dialog-file-row">
+          <span id="dialog-config-file-label">外部配置文件</span>
+          <div class="file-picker">
+            <button type="button" class="btn btn-sm btn-muted" data-action="choose-dialog-file" data-target-id="dialog-config-file">选择文件</button>
+            <span class="file-picker-name" id="dialog-config-file-name">未选择文件</span>
+            <input type="file" id="dialog-config-file" accept=".properties,.txt" hidden>
+          </div>
+        </label>
+
+        <div class="full custom-resource-panel" id="dialog-custom-external" hidden>
+          <label>
+            <span>外部启动脚本路径</span>
+            <input type="text" id="dialog-start-script-path" placeholder="D:\projects\demo\start.ps1">
+          </label>
+          <label>
+            <span>外部停止脚本路径（可选）</span>
+            <input type="text" id="dialog-stop-script-path" placeholder="D:\projects\demo\stop.ps1">
+          </label>
+        </div>
+      </form>
+
+      <div class="validation-box" id="dialog-message">
+        标准权限项目会复制运行模板与配置文件到当前项目目录。
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-backdrop" id="jar-dialog" hidden>
+    <div class="dialog card jar-dialog">
+      <div class="pane-head">
+        <div>
+          <h3>管理启动 Jar</h3>
+          <p class="section-copy" id="jar-dialog-count">0 个 Jar</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-sm btn-muted" data-action="close-jar-manager">关闭</button>
+          <button class="btn btn-sm btn-primary" data-action="choose-managed-jar-file">导入 Jar</button>
+        </div>
+      </div>
+      <input type="file" id="managed-jar-file" accept=".jar,application/java-archive" hidden>
+      <div id="jar-list" class="jar-list"></div>
+      <div id="jar-empty" class="empty">
+        暂无可用 Jar，请先导入启动 Jar。
+      </div>
+      <div class="validation-box" id="jar-dialog-message">
+        已被项目使用的 Jar 不能直接删除，请先在项目详情中切换为其他 Jar。
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-backdrop" id="log-dialog" hidden>
+    <div class="dialog card log-dialog">
+      <div class="pane-head">
+        <div>
+          <h3>项目日志</h3>
+          <p class="section-copy" id="log-dialog-project-label">未选择项目</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-sm btn-muted" data-action="refresh-log-dialog">刷新日志</button>
+          <button class="btn btn-sm btn-muted" data-action="close-log-dialog">关闭</button>
+        </div>
+      </div>
+      <div class="log-meta">
+        <span id="log-dialog-file-name">当前文件：-</span>
+        <span id="log-dialog-updated-at">更新时间：-</span>
+        <span id="log-dialog-sync-note">每 5s 自动更新</span>
+      </div>
+      <pre id="log-dialog-content" class="log-viewer log-dialog-viewer">暂无日志。</pre>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" aria-live="polite"></div>
+  <script src="../assets/js/dashboard-common.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+</body>
+</html>
